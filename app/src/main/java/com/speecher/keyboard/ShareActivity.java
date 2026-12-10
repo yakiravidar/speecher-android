@@ -39,6 +39,8 @@ public class ShareActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ui.applyTheme(this);
+        Ui.styleWindow(this);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Ui.BG);
         LinearLayout col = new LinearLayout(this);

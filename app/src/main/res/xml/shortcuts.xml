@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="interpreter"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_interpreter"
+        android:shortcutLongLabel="@string/shortcut_interpreter_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.speecher.keyboard"
+            android:targetClass="com.speecher.keyboard.InterpreterActivity" />
+    </shortcut>
+</shortcuts>

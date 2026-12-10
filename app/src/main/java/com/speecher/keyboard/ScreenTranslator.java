@@ -81,8 +81,12 @@ final class ScreenTranslator {
         p.gravity = Gravity.TOP | Gravity.END;
         p.x = Ui.dp(svc, 6);
         p.y = Ui.dp(svc, 90);
-        wm.addView(button, p);
-        shown = true;
+        try {
+            wm.addView(button, p);
+            shown = true;
+        } catch (RuntimeException e) {
+            // the accessibility service is being turned off: no window token any more
+        }
     }
 
     void hide() {
@@ -263,7 +267,11 @@ final class ScreenTranslator {
         WindowManager.LayoutParams wp = params(screen.width() - Ui.dp(svc, 24), Math.round(screen.height() * 0.6f));
         wp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         wp.y = Ui.dp(svc, 80);
-        wm.addView(panel, wp);
+        try {
+            wm.addView(panel, wp);
+        } catch (RuntimeException e) {
+            panel = null;
+        }
     }
 
     void hidePanel() {

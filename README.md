@@ -37,11 +37,16 @@ It never translates unless you ask it to.
   **Speecher · תמלול**. You get the text, with buttons to translate, copy or share it.
 - **Translate the screen** *(new)*. A small **T** button at the top right translates whatever text is on the screen
   into Hebrew, English or Spanish. Long-press it to change the language. It can be turned off in settings.
-- **Interpreter** *(new)*. A separate **Speecher · מתורגמן** icon for face-to-face conversations: put the phone between you,
-  each side taps and talks, and the other side sees the translation in big letters and hears it read aloud.
+- **Interpreter** *(new)*. Long-press the Speecher icon → **מתורגמן** (or open it from settings) for face-to-face
+  conversations: put the phone between you, each side taps and talks, and the other side sees the translation in big
+  letters and hears it read aloud. Tap your own text to fix the transcription, and the corrected translation is read again.
+- **Live sound wave** *(new in 1.2)*. While you record, an elegant blue wave shows above where you type. Its background
+  goes from see-through to black with a slider in settings.
+- **Light mode** *(new in 1.2)*. Settings → **עיצוב** (design): dark, or light like Samsung's own screens.
 - **My dictionary** *(new)*. List names and words it gets wrong, and transcription will spell them your way.
 - **Smaller uploads and update notices** *(new)*. Recordings are compressed (about 7× smaller) so mobile data is faster,
-  and the app tells you when a new version is out.
+  and the app tells you when a new version is out: tap the button at the top of Speecher's settings, download it and
+  install over the old one. Your key and settings are kept.
 
 ## Install (about 5 minutes)
 

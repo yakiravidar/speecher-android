@@ -4,5 +4,7 @@
     <string name="ime_name">Speecher – הכתבה קולית</string>
     <string name="a11y_name">Speecher – מיקרופון צף</string>
     <string name="a11y_desc">מציג כפתור מיקרופון של Speecher מעל המקלדת שלך (למשל מקלדת סמסונג), במקום כפתור המיקרופון שלה. לוחצים, מדברים, והטקסט נכתב בשדה הפעיל ומועתק ללוח, בלי להחליף מקלדת. השירות קורא את מיקום חלון המקלדת ואת השדה שבו כותבים, כדי למקם את הכפתור ולהכניס את הטקסט. כשמקישים על כפתור ה-T (תרגום מסך), הוא קורא את הטקסט שמופיע על המסך באותו רגע ושולח אותו ל-Groq לתרגום, ורק אז.</string>
+    <string name="shortcut_interpreter">מתורגמן</string>
+    <string name="shortcut_interpreter_long">מתורגמן: שיחה פנים מול פנים</string>
     <string name="a11y_summary">מיקרופון של Speecher מעל מקלדת סמסונג</string>
 </resources>

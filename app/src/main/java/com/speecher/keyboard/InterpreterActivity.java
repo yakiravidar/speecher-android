@@ -34,11 +34,16 @@ public class InterpreterActivity extends Activity {
     private boolean ttsReady;
     private String mine = "he", theirs;
     private Button myBtn, theirBtn, langBtn;
-    private TextView myText, theirText;
+    private TextView myText, theirText, myHint, theirHint;
+    // the last exchange, so it can be corrected and re-translated, or replayed
+    private String lastSaid, lastOut, lastTo;
+    private boolean lastMe;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ui.applyTheme(this);
+        Ui.styleWindow(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         theirs = Ui.prefs(this).getString(KEY_THEIRS, "es");
         tts = new TextToSpeech(this, s -> ttsReady = s == TextToSpeech.SUCCESS);
@@ -53,7 +58,10 @@ public class InterpreterActivity extends Activity {
         LinearLayout top = half();
         top.setRotation(180f);
         theirText = big();
+        theirText.setOnClickListener(v -> onTextTap(false));
         top.addView(theirText, new LinearLayout.LayoutParams(-1, 0, 1));
+        theirHint = hint();
+        top.addView(theirHint);
         theirBtn = Ui.button(this, "", false, v -> toggle(false));
         top.addView(theirBtn, new LinearLayout.LayoutParams(-1, Ui.dp(this, 64)));
         root.addView(top, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -65,7 +73,10 @@ public class InterpreterActivity extends Activity {
 
         LinearLayout bottom = half();
         myText = big();
+        myText.setOnClickListener(v -> onTextTap(true));
         bottom.addView(myText, new LinearLayout.LayoutParams(-1, 0, 1));
+        myHint = hint();
+        bottom.addView(myHint);
         myBtn = Ui.button(this, "", true, v -> toggle(true));
         bottom.addView(myBtn, new LinearLayout.LayoutParams(-1, Ui.dp(this, 64)));
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -88,6 +99,8 @@ public class InterpreterActivity extends Activity {
             return;
         }
         if (tts != null) tts.stop();
+        myHint.setText("");
+        theirHint.setText("");
         Recorder r = new Recorder();
         try {
             r.start(new Recorder.Listener() {
@@ -95,7 +108,8 @@ public class InterpreterActivity extends Activity {
                 @Override public void onLimit() { ui.post(() -> toggle(me)); }
             });
         } catch (IllegalStateException | SecurityException e) {
-            (me ? myText : theirText).setText("המיקרופון לא זמין");
+            (me ? myText : theirText).setText(checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+                    ? "צריך לאשר גישה למיקרופון" : "המיקרופון תפוס כרגע. נסה שוב בעוד רגע.");
             return;
         }
         recorder = r;
@@ -125,12 +139,89 @@ public class InterpreterActivity extends Activity {
                 } else if (o == null) {
                     speakerSide.setText("לא שמעתי. נסה שוב.");
                 } else {
-                    speakerSide.setText(s);
-                    listenerSide.setText(o);
-                    speak(o, to);
+                    show(s, o, to, me);
                 }
             });
         });
+    }
+
+    private void show(String said, String out, String to, boolean me) {
+        lastSaid = said;
+        lastOut = out;
+        lastTo = to;
+        lastMe = me;
+        (me ? myText : theirText).setText(said);
+        (me ? theirText : myText).setText(out);
+        // hints in each reader's language: the speaker can fix the text, the listener can hear it again
+        String speakerLang = me ? mine : theirs, listenerLang = to;
+        (me ? myHint : theirHint).setText(editHint(speakerLang));
+        (me ? theirHint : myHint).setText(replayHint(listenerLang));
+        speak(out, to);
+    }
+
+    /** Speaker side: fix the transcription and translate again. Listener side: hear it again. */
+    private void onTextTap(boolean mySide) {
+        if (lastSaid == null || recorder != null) return;
+        if (mySide != lastMe) {
+            speak(lastOut, lastTo);
+            return;
+        }
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setText(lastSaid);
+        e.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        e.setSelection(e.getText().length());
+        int p = Ui.dp(this, 20);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(p, Ui.dp(this, 8), p, 0);
+        box.addView(e);
+        new android.app.AlertDialog.Builder(this, Ui.light
+                ? android.R.style.Theme_DeviceDefault_Light_Dialog_Alert : android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("תיקון הטקסט")
+                .setView(box)
+                .setPositiveButton("תרגם והשמע", (d, w) -> retranslate(e.getText().toString().trim()))
+                .setNegativeButton("ביטול", null)
+                .show();
+    }
+
+    private void retranslate(String said) {
+        if (said.isEmpty()) return;
+        boolean me = lastMe;
+        String to = lastTo;
+        (me ? theirText : myText).setText("…");
+        worker.execute(() -> {
+            String out = null, err = null;
+            try {
+                out = GroqClient.translate(said, to, Ui.apiKey(this));
+            } catch (GroqClient.GroqException e) {
+                err = SpeecherIME.apiError(e);
+            } catch (IOException | RuntimeException e) {
+                err = "תקלה: " + e.getMessage();
+            }
+            String o = out, er = err;
+            ui.post(() -> {
+                if (er != null) (me ? theirText : myText).setText(er);
+                else show(said, o, to, me);
+            });
+        });
+    }
+
+    private static String editHint(String lang) {
+        return "es".equals(lang) ? "✎ Toca el texto para corregirlo" : "en".equals(lang) ? "✎ Tap the text to fix it"
+                : "✎ הקש על הטקסט כדי לתקן ולתרגם מחדש";
+    }
+
+    private static String replayHint(String lang) {
+        return "es".equals(lang) ? "🔊 Toca para escuchar otra vez" : "en".equals(lang) ? "🔊 Tap to hear it again"
+                : "🔊 הקש כדי לשמוע שוב";
+    }
+
+    private TextView hint() {
+        TextView t = Ui.text(this, "", 13, Ui.MUTED);
+        t.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        t.setLayoutParams(lp);
+        t.setPadding(0, 0, 0, Ui.dp(this, 8));
+        return t;
     }
 
     private void speak(String text, String lang) {
@@ -159,7 +250,7 @@ public class InterpreterActivity extends Activity {
     private LinearLayout half() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackground(Ui.round(this, 0xFF1D1D22, 16));
+        l.setBackground(Ui.round(this, Ui.CARD, 16));
         int p = Ui.dp(this, 12);
         l.setPadding(p, p, p, p);
         return l;

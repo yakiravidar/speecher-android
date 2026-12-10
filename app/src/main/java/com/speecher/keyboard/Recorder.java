@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.os.SystemClock;
 
 import java.io.ByteArrayOutputStream;
 
@@ -28,17 +29,26 @@ final class Recorder {
         int rate = GroqClient.SAMPLE_RATE;
         int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         int size = Math.max(min, rate); // >= 0.5 s buffer
-        AudioRecord r = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate,
-                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size);
-        if (r.getState() != AudioRecord.STATE_INITIALIZED) {
-            r.release();
-            throw new IllegalStateException("microphone unavailable");
+        // The first AudioRecord after the app starts (or right after another app let go of the mic)
+        // sometimes fails on Samsung; a short retry fixes it, then fall back to the plain mic source.
+        int[] sources = {MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC};
+        AudioRecord r = null;
+        for (int i = 0; i < sources.length && r == null; i++) {
+            if (i > 0) SystemClock.sleep(150);
+            AudioRecord t = new AudioRecord(sources[i], rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size);
+            if (t.getState() != AudioRecord.STATE_INITIALIZED) {
+                t.release();
+                continue;
+            }
+            t.startRecording();
+            if (t.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                t.release();
+                continue;
+            }
+            r = t;
         }
-        r.startRecording();
-        if (r.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
-            r.release();
-            throw new IllegalStateException("microphone busy");
-        }
+        if (r == null) throw new IllegalStateException("microphone unavailable");
         rec = r;
         running = true;
         thread = new Thread(() -> loop(l), "speecher-rec");

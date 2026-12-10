@@ -21,6 +21,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- long-press the Speecher icon: "Interpreter" -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- share a voice message (WhatsApp, Telegram...) to Speecher to read it as text -->
@@ -36,17 +38,13 @@
             </intent-filter>
         </activity>
 
-        <!-- face-to-face interpreter, with its own launcher icon -->
+        <!-- face-to-face interpreter: from Settings, or long-press the app icon (no icon of its own) -->
         <activity
             android:name=".InterpreterActivity"
             android:label="Speecher · מתורגמן"
-            android:exported="true"
-            android:screenOrientation="portrait">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:taskAffinity="com.speecher.keyboard.interpreter"
+            android:screenOrientation="portrait" />
 
         <service
             android:name=".SpeecherIME"

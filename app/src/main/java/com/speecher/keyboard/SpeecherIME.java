@@ -62,6 +62,7 @@ public class SpeecherIME extends InputMethodService {
 
     @Override
     public View onCreateInputView() {
+        Ui.applyTheme(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // keys stay in the same place in Hebrew too

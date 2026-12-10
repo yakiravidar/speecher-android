@@ -28,10 +28,19 @@ public class SettingsActivity extends Activity {
     private EditText keyField;
     private TextView keyStatus, micStatus, imeStatus, a11yStatus;
     private Button micBtn, updateBtn;
+    private WaveBar wavePreview;
+    private final Runnable demo = new Runnable() {
+        @Override public void run() {
+            if (wavePreview != null) wavePreview.demo(android.os.SystemClock.uptimeMillis());
+            ui.postDelayed(this, 50);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ui.applyTheme(this);
+        Ui.styleWindow(this);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(Ui.BG);
@@ -116,9 +125,42 @@ public class SettingsActivity extends Activity {
         c6.addView(toggle("להתחיל להקליט מיד כשהמקלדת נפתחת", Ui.KEY_AUTO_START), lpTop(4));
         c6.addView(toggle("לחזור למקלדת הקודמת אחרי שהטקסט נכנס", Ui.KEY_AUTO_RETURN), lpTop(4));
 
+        // look: dark or Samsung-style light
+        LinearLayout c0 = card(col, "עיצוב");
+        LinearLayout themeRow = new LinearLayout(this);
+        for (String[] t : new String[][]{{"dark", "כהה"}, {"light", "בהיר (כמו סמסונג)"}}) {
+            boolean on = t[0].equals(Ui.light ? "light" : "dark");
+            Button tb = button((on ? "✓ " : "") + t[1], on, v -> {
+                if (on) return;
+                Ui.prefs(this).edit().putString(Ui.KEY_THEME, t[0]).commit();
+                Ui.applyTheme(this);
+                recreate();
+            });
+            themeRow.addView(tb, new LinearLayout.LayoutParams(0, -2, 1) {{ setMarginEnd(Ui.dp(SettingsActivity.this, 8)); }});
+        }
+        c0.addView(themeRow, lpTop(8));
+
         // 6. smarter text and extra tools
         LinearLayout c7 = card(col, "6 · יכולות נוספות");
         c7.addView(toggle("פיסוק חכם: נקודות, פסיקים וסימני שאלה, בלי \"אממ\"", Ui.KEY_PUNCTUATION), lpTop(4));
+        c7.addView(Ui.text(this, "רקע לגל הקול בזמן הקלטה (שמאל: שקוף, ימין: שחור)", 14, Ui.FG), lpTop(10));
+        wavePreview = new WaveBar(this);
+        c7.addView(wavePreview, new LinearLayout.LayoutParams(-1, Ui.dp(this, 46)) {{ topMargin = Ui.dp(SettingsActivity.this, 8); }});
+        android.widget.SeekBar waveBg = new android.widget.SeekBar(this);
+        waveBg.setMax(100);
+        waveBg.setProgress(Ui.prefs(this).getInt(Ui.KEY_WAVE_BG, 0));
+        waveBg.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);   // left = transparent, right = black
+        waveBg.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.ACCENT));
+        waveBg.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.ACCENT));
+        waveBg.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) {
+                wavePreview.setOpacity(v / 100f);
+                if (user) Ui.prefs(SettingsActivity.this).edit().putInt(Ui.KEY_WAVE_BG, v).apply();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { }
+        });
+        c7.addView(waveBg, lpTop(6));
         c7.addView(toggle("כפתור T בפינה העליונה: מתרגם את הטקסט שעל המסך (לחיצה ארוכה מחליפה שפה)", Ui.KEY_SCREEN_T), lpTop(4));
         c7.addView(Ui.text(this, "המילון שלי: שמות ומילים שהתמלול טועה בהם, אחד בכל שורה (למשל: Speecher, Groq, שמות של חברים).", 13, Ui.MUTED), lpTop(10));
         EditText dict = new EditText(this);
@@ -161,8 +203,16 @@ public class SettingsActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        ui.removeCallbacks(demo);
+        super.onPause();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        ui.removeCallbacks(demo);
+        ui.post(demo);
         refresh();
         new Thread(() -> {
             UpdateChecker.check(this, false);
@@ -299,7 +349,7 @@ public class SettingsActivity extends Activity {
     private LinearLayout card(LinearLayout parent, String heading) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        android.graphics.drawable.GradientDrawable bg = Ui.round(this, 0xFF1D1D22, 16);
+        android.graphics.drawable.GradientDrawable bg = Ui.round(this, Ui.CARD, Ui.light ? 24 : 16);
         bg.setStroke(Ui.dp(this, 1), Ui.BORDER);
         c.setBackground(bg);
         int p = Ui.dp(this, 16);
@@ -319,7 +369,7 @@ public class SettingsActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(14);
         b.setTextColor(primary ? 0xFFFFFFFF : Ui.FG);
-        b.setBackground(Ui.keyBg(this, primary ? Ui.ACCENT : Ui.KEY, primary ? 0xFFE04A40 : Ui.KEY_PRESSED, 10));
+        b.setBackground(Ui.keyBg(this, primary ? Ui.ACCENT : Ui.KEY, primary ? Ui.ACCENT_PRESSED : Ui.KEY_PRESSED, 10));
         b.setStateListAnimator(null);
         b.setOnClickListener(l);
         return b;
@@ -333,6 +383,7 @@ public class SettingsActivity extends Activity {
         sw.setChecked(Ui.prefs(this).getBoolean(key, true));
         sw.setOnCheckedChangeListener((b, on) -> Ui.prefs(this).edit().putBoolean(key, on).apply());
         sw.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+        Ui.tint(sw);
         return sw;
     }
 

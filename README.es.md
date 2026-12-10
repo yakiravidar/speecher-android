@@ -37,11 +37,16 @@ Nunca traduce, salvo que se lo pidas.
   Compartir → **Speecher · תמלול**. Recibes el texto, con botones para traducirlo, copiarlo o compartirlo.
 - **Traduce la pantalla** *(nuevo)*. Un pequeño botón **T** arriba a la derecha traduce el texto que hay en la pantalla
   al hebreo, inglés o español. Mantenlo pulsado para cambiar el idioma. Se puede desactivar en los ajustes.
-- **Intérprete** *(nuevo)*. Un icono aparte, **Speecher · מתורגמן**, para conversaciones cara a cara: pon el teléfono
-  entre los dos, cada uno toca y habla, y el otro ve la traducción en letra grande y la oye en voz alta.
+- **Intérprete** *(nuevo)*. Mantén pulsado el icono de Speecher → **מתורגמן** (o ábrelo desde los ajustes) para
+  conversaciones cara a cara: pon el teléfono entre los dos, cada uno toca y habla, y el otro ve la traducción en letra
+  grande y la oye en voz alta. Toca tu propio texto para corregir la transcripción, y se vuelve a leer la traducción corregida.
+- **Onda de sonido en vivo** *(nuevo en 1.2)*. Mientras grabas, una onda azul y elegante aparece encima de donde escribes.
+  Su fondo va de transparente a negro con un control deslizante en los ajustes.
+- **Modo claro** *(nuevo en 1.2)*. Ajustes → **עיצוב** (diseño): oscuro, o claro como las pantallas de Samsung.
 - **Mi diccionario** *(nuevo)*. Escribe nombres y palabras que transcribe mal, y los escribirá como tú quieres.
 - **Envíos más pequeños y aviso de actualizaciones** *(nuevo)*. Las grabaciones se comprimen (unas 7 veces menos),
-  así va más rápido con datos móviles, y la app te avisa cuando sale una versión nueva.
+  así va más rápido con datos móviles, y la app te avisa cuando sale una versión nueva: toca el botón arriba en los
+  ajustes de Speecher, descárgala e instálala encima de la anterior. Tu clave y tus ajustes se conservan.
 
 ## Instalación (unos 5 minutos)
 

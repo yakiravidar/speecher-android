@@ -9,16 +9,62 @@ import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-/** Colours (same palette as the desktop app), sizes and small view helpers. */
+/**
+ * Colours, sizes and small view helpers. Two palettes: dark (the default, same as the desktop app)
+ * and light, modelled on Samsung One UI's own light screens. {@link #applyTheme} picks one.
+ */
 final class Ui {
-    static final int BG = 0xFF16161A;
-    static final int FG = 0xFFF4F4F6;
-    static final int MUTED = 0xFF9A9AA6;
-    static final int ACCENT = 0xFFFF5A4E;
-    static final int KEY = 0xFF26262D;
-    static final int KEY_PRESSED = 0xFF3A3A44;
-    static final int BORDER = 0xFF33333B;
-    static final int OK = 0xFF4CD787;
+    static int BG, FG, MUTED, ACCENT, ACCENT_PRESSED, KEY, KEY_PRESSED, BORDER, OK, CARD;
+    static boolean light;
+
+    static {
+        palette(false);
+    }
+
+    static final String KEY_THEME = "theme";             // "dark" (default) or "light"
+
+    static void applyTheme(Context c) {
+        palette("light".equals(prefs(c).getString(KEY_THEME, "dark")));
+    }
+
+    private static void palette(boolean l) {
+        light = l;
+        BG = l ? 0xFFF2F2F2 : 0xFF16161A;
+        CARD = l ? 0xFFFFFFFF : 0xFF1D1D22;
+        FG = l ? 0xFF111111 : 0xFFF4F4F6;
+        MUTED = l ? 0xFF6E6E73 : 0xFF9A9AA6;
+        ACCENT = l ? 0xFF3E91FF : 0xFFFF5A4E;
+        ACCENT_PRESSED = l ? 0xFF2F7DE6 : 0xFFE04A40;
+        KEY = l ? 0xFFEDEDF0 : 0xFF26262D;
+        KEY_PRESSED = l ? 0xFFDCDCE1 : 0xFF3A3A44;
+        BORDER = l ? 0x00000000 : 0xFF33333B;
+        OK = l ? 0xFF1E9E55 : 0xFF4CD787;
+    }
+
+    /** Window, status bar and navigation bar in the current palette. Call after applyTheme. */
+    static void styleWindow(android.app.Activity a) {
+        android.view.Window w = a.getWindow();
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BG));
+        w.setStatusBarColor(BG);
+        w.setNavigationBarColor(BG);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            w.getDecorView();   // the insets controller exists only once the decor view does
+            android.view.WindowInsetsController ic = w.getInsetsController();
+            int bars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (ic != null) ic.setSystemBarsAppearance(light ? bars : 0, bars);
+        }
+    }
+
+    /** A switch coloured for the current palette (One UI: white thumb on a blue track). */
+    static void tint(android.widget.Switch s) {
+        int[][] st = {{android.R.attr.state_checked}, {}};
+        s.setThumbTintList(new android.content.res.ColorStateList(st, new int[]{
+                light ? 0xFFFFFFFF : ACCENT, light ? 0xFFFFFFFF : 0xFFBDBDC4}));
+        s.setTrackTintList(new android.content.res.ColorStateList(st, new int[]{
+                light ? ACCENT : (ACCENT & 0x00FFFFFF) | 0x88000000, light ? 0xFFC6C6CB : 0x55FFFFFF}));
+        s.setTrackTintMode(android.graphics.PorterDuff.Mode.SRC_IN);
+    }
 
     static final String PREFS = "speecher";
     static final String KEY_API = "groq_key";
@@ -28,6 +74,7 @@ final class Ui {
     static final String KEY_DICTIONARY = "dictionary";        // personal words, one per line
     static final String KEY_SCREEN_T = "screen_translate";    // show the T button (default on)
     static final String KEY_SCREEN_TO = "screen_translate_to"; // "he"/"en"/"es", default "he"
+    static final String KEY_WAVE_BG = "wave_background";      // 0 (transparent, default) .. 100 (black) behind the recording wave
     static final String KEY_TRANSLATE = "translate_to";  // floating mic: "he"/"en"/"es" or absent
     static final String KEY_BUBBLE_DX = "bubble_x2";   // floating mic: centre x as a fraction of keyboard width
     static final String KEY_BUBBLE_DY = "bubble_y2";   // floating mic: centre y as px above the keyboard bottom (negative = below)
@@ -83,7 +130,7 @@ final class Ui {
         b.setAllCaps(false);
         b.setTextSize(14);
         b.setTextColor(primary ? 0xFFFFFFFF : FG);
-        b.setBackground(keyBg(c, primary ? ACCENT : KEY, primary ? 0xFFE04A40 : KEY_PRESSED, 10));
+        b.setBackground(keyBg(c, primary ? ACCENT : KEY, primary ? ACCENT_PRESSED : KEY_PRESSED, 10));
         b.setStateListAnimator(null);
         b.setOnClickListener(l);
         return b;

@@ -57,12 +57,15 @@ public class FloatingMicService extends AccessibilityService {
     private boolean dragging, longPressed, menuShown;
     private LinearLayout menu;
     private ScreenTranslator screenT;
+    private WaveBar wave;
+    private boolean waveShown;
     private String target;        // translate into this language ("he"/"en"/"es"), or null; kept until changed
     private int generation;
 
     @Override
     protected void onServiceConnected() {
         wm = getSystemService(WindowManager.class);
+        Ui.applyTheme(this);
         bubble = new MicButton(this);
         bubble.setBackground(Ui.round(this, Ui.KEY, 10));
         bubble.setCircle(0.9f);
@@ -72,6 +75,7 @@ public class FloatingMicService extends AccessibilityService {
         bubble.setOnTouchListener(this::onTouch);
         bp = params(WindowManager.LayoutParams.WRAP_CONTENT);
         screenT = new ScreenTranslator(this, wm, worker);
+        connected = true;
         Ui.prefs(this).registerOnSharedPreferenceChangeListener(prefsListener);
         scheduleUpdate();
         worker.execute(() -> {
@@ -82,8 +86,32 @@ public class FloatingMicService extends AccessibilityService {
         });
     }
 
+    private boolean connected;
+
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener prefsListener =
-            (sp, key) -> ui.post(() -> { if (screenT != null) screenT.sync(); });
+            (sp, key) -> ui.post(() -> {
+                if (!connected) return;
+                if (Ui.KEY_THEME.equals(key)) {          // dark/light switched in Settings
+                    Ui.applyTheme(this);
+                    bubble.setBackground(Ui.round(this, Ui.KEY, 10));
+                    bubble.invalidate();
+                }
+                if (screenT != null) screenT.sync();
+            });
+
+    /** Turned off in Accessibility: drop every overlay now; the window token is no longer valid. */
+    @Override
+    public boolean onUnbind(android.content.Intent intent) {
+        connected = false;
+        ui.removeCallbacks(update);
+        Ui.prefs(this).unregisterOnSharedPreferenceChangeListener(prefsListener);
+        cancel();
+        hideWave();
+        hideBubble();
+        hideMenu();
+        if (screenT != null) screenT.hide();
+        return super.onUnbind(intent);
+    }
 
     private WindowManager.LayoutParams params(int size) {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(size, size,
@@ -111,6 +139,7 @@ public class FloatingMicService extends AccessibilityService {
         cancel();
         hideBubble();
         if (screenT != null) screenT.hide();
+        hideWave();
         Ui.prefs(this).unregisterOnSharedPreferenceChangeListener(prefsListener);
         worker.shutdownNow();
         super.onDestroy();
@@ -127,6 +156,7 @@ public class FloatingMicService extends AccessibilityService {
     private final Runnable update = this::update;
 
     private void update() {
+        if (!connected) return;
         if (screenT != null) screenT.sync();
         if (dragging) return;
         AccessibilityWindowInfo win = null;
@@ -158,8 +188,12 @@ public class FloatingMicService extends AccessibilityService {
         bp.y = key.top;
         if (bubbleShown) wm.updateViewLayout(bubble, bp);
         else {
-            wm.addView(bubble, bp);
-            bubbleShown = true;
+            try {
+                wm.addView(bubble, bp);
+                bubbleShown = true;
+            } catch (RuntimeException e) {
+                Log.w(TAG, "bubble overlay failed", e);
+            }
         }
     }
 
@@ -344,7 +378,10 @@ public class FloatingMicService extends AccessibilityService {
             r.start(new Recorder.Listener() {
                 @Override
                 public void onLevel(float level) {
-                    ui.post(() -> bubble.setLevel(level));
+                    ui.post(() -> {
+                        bubble.setLevel(level);
+                        if (waveShown) wave.push(level);
+                    });
                 }
 
                 @Override
@@ -361,6 +398,69 @@ public class FloatingMicService extends AccessibilityService {
         startedAt = SystemClock.uptimeMillis();
         bubble.setState(MicButton.RECORDING);
         bubble.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        showWave();
+    }
+
+    // ---------- the recording wave above the text box ----------
+
+    private void showWave() {
+        if (wave == null) wave = new WaveBar(this);
+        wave.reset();
+        WindowManager.LayoutParams p = waveParams();
+        try {
+            if (waveShown) wm.updateViewLayout(wave, p);
+            else {
+                wave.setAlpha(0f);
+                wave.setScaleX(0.96f);
+                wm.addView(wave, p);
+                waveShown = true;
+            }
+            wave.animate().alpha(1f).scaleX(1f).setDuration(180).start();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "wave overlay failed", e);
+        }
+    }
+
+    private void hideWave() {
+        if (!waveShown) return;
+        waveShown = false;
+        wave.animate().cancel();
+        try {
+            wm.removeViewImmediate(wave);
+        } catch (RuntimeException ignored) {
+            // already gone
+        }
+    }
+
+    /** Just above the box being typed in when it sits near the keyboard (chats), else just above the keyboard. */
+    private WindowManager.LayoutParams waveParams() {
+        Rect screen = wm.getCurrentWindowMetrics().getBounds();
+        Rect kb = ime.isEmpty() ? new Rect(0, screen.bottom * 2 / 3, screen.right, screen.bottom) : ime;
+        int h = Ui.dp(this, 46), gap = Ui.dp(this, 10);
+        int w = Math.min(kb.width() - Ui.dp(this, 32), Ui.dp(this, 440));
+        int y = kb.top - h - gap;
+        try {
+            AccessibilityNodeInfo f = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            if (f != null) {
+                Rect fr = new Rect();
+                f.getBoundsInScreen(fr);
+                if (fr.bottom <= kb.top + gap && fr.top > kb.top - Ui.dp(this, 240) && fr.top - h - gap > Ui.dp(this, 48)) {
+                    y = fr.top - h - gap;
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // no focus info: stay above the keyboard
+        }
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(w, h,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | Gravity.LEFT;
+        p.x = kb.centerX() - w / 2;
+        p.y = Math.max(Ui.dp(this, 48), y);
+        if (Build.VERSION.SDK_INT >= 30) p.setFitInsetsTypes(0);
+        return p;
     }
 
     private void cancel() {
@@ -371,6 +471,7 @@ public class FloatingMicService extends AccessibilityService {
         if (state == TOGGLE) {
             state = IDLE;
             bubble.setState(MicButton.IDLE);
+            hideWave();
         }
     }
 
@@ -382,12 +483,14 @@ public class FloatingMicService extends AccessibilityService {
         if (pcm.length < MIN_BYTES) {
             state = IDLE;
             bubble.setState(MicButton.IDLE);
+            hideWave();
 
             return;
         }
         if (silent(pcm)) Log.w(TAG, "recording is digital silence: microphone blocked in the background?");
         state = BUSY;
         bubble.setState(MicButton.BUSY);
+        if (waveShown) wave.setState(WaveBar.BUSY);
         String to = target;
         int gen = ++generation;
         worker.execute(() -> {
@@ -410,6 +513,7 @@ public class FloatingMicService extends AccessibilityService {
                 if (gen != generation) return;
                 state = IDLE;
                 bubble.setState(MicButton.IDLE);
+                hideWave();
                 if (ferr != null) say(ferr, Ui.ACCENT, 4000);
                 else deliver(fres, silent(pcm));
             });
