@@ -15,8 +15,8 @@ android {
         applicationId 'com.speecher.keyboard'
         minSdk 29
         targetSdk 34   // 34, not 35: avoids Android 15's forced edge-to-edge layout
-        versionCode 2
-        versionName '1.0'
+        versionCode 3
+        versionName '1.1'
     }
 
     signingConfigs {

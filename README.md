@@ -32,6 +32,16 @@ It never translates unless you ask it to.
   It has space, backspace and enter keys, plus a button back to your normal keyboard.
 - **Fast.** Transcription takes about a second, using Groq's cloud AI.
 - **Clipboard too.** Every dictation is also copied, so it's never lost.
+- **Smart punctuation** *(new in 1.1)*. Periods, commas and question marks are added for you, and "um"s are dropped.
+- **Voice messages to text** *(new)*. In WhatsApp (or Telegram, or any app), long-press a voice message → Share →
+  **Speecher · תמלול**. You get the text, with buttons to translate, copy or share it.
+- **Translate the screen** *(new)*. A small **T** button at the top right translates whatever text is on the screen
+  into Hebrew, English or Spanish. Long-press it to change the language. It can be turned off in settings.
+- **Interpreter** *(new)*. A separate **Speecher · מתורגמן** icon for face-to-face conversations: put the phone between you,
+  each side taps and talks, and the other side sees the translation in big letters and hears it read aloud.
+- **My dictionary** *(new)*. List names and words it gets wrong, and transcription will spell them your way.
+- **Smaller uploads and update notices** *(new)*. Recordings are compressed (about 7× smaller) so mobile data is faster,
+  and the app tells you when a new version is out.
 
 ## Install (about 5 minutes)
 
@@ -56,10 +66,13 @@ Then open any chat, tap the text box, and tap the little mic in the corner.
 ## Privacy: what leaves your phone
 
 - Your **voice recording** is sent to **Groq** to be turned into text, using your own key. Nothing is stored by Speecher.
-- In **translate mode**, the transcribed **text** is also sent to a Groq language model to translate it.
-- The **floating mic** is an Accessibility service. It looks only at where the keyboard is on screen and at the
-  text box you're typing in, so it can place the button and insert your text. It doesn't read or send anything else.
-- Your Groq key is saved only on your phone.
+- In **translate mode**, and for **smart punctuation**, the transcribed **text** is also sent to a Groq language model.
+- The **floating mic** is an Accessibility service. It looks at where the keyboard is on screen and at the
+  text box you're typing in, so it can place the button and insert your text. Only when you tap the **T** button
+  does it read the text on the screen at that moment and send it to Groq to translate.
+- Voice messages you share to Speecher are sent to Groq to be transcribed.
+- Once a day the app asks GitHub whether a newer version exists. Nothing about you is sent.
+- Your Groq key is saved only on your phone, encrypted with the Android Keystore.
 
 ## Tested on
 

@@ -27,7 +27,7 @@ public class SettingsActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private EditText keyField;
     private TextView keyStatus, micStatus, imeStatus, a11yStatus;
-    private Button micBtn;
+    private Button micBtn, updateBtn;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -46,6 +46,10 @@ public class SettingsActivity extends Activity {
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         col.addView(title);
         col.addView(Ui.text(this, "מקלדת הכתבה: מדברים, והטקסט נכתב בשפה שדיברת (עברית, אנגלית או ספרדית).", 14, Ui.MUTED));
+        updateBtn = Ui.button(this, "", true, v -> startActivity(new Intent(Intent.ACTION_VIEW,
+                android.net.Uri.parse(UpdateChecker.APK_URL))));
+        updateBtn.setVisibility(View.GONE);
+        col.addView(updateBtn, lpTop(12));
 
         // 1. API key
         LinearLayout c1 = card(col, "1 · מפתח Groq API");
@@ -112,8 +116,33 @@ public class SettingsActivity extends Activity {
         c6.addView(toggle("להתחיל להקליט מיד כשהמקלדת נפתחת", Ui.KEY_AUTO_START), lpTop(4));
         c6.addView(toggle("לחזור למקלדת הקודמת אחרי שהטקסט נכנס", Ui.KEY_AUTO_RETURN), lpTop(4));
 
-        // 6. try it
-        LinearLayout c4 = card(col, "6 · נסה כאן");
+        // 6. smarter text and extra tools
+        LinearLayout c7 = card(col, "6 · יכולות נוספות");
+        c7.addView(toggle("פיסוק חכם: נקודות, פסיקים וסימני שאלה, בלי \"אממ\"", Ui.KEY_PUNCTUATION), lpTop(4));
+        c7.addView(toggle("כפתור T בפינה העליונה: מתרגם את הטקסט שעל המסך (לחיצה ארוכה מחליפה שפה)", Ui.KEY_SCREEN_T), lpTop(4));
+        c7.addView(Ui.text(this, "המילון שלי: שמות ומילים שהתמלול טועה בהם, אחד בכל שורה (למשל: Speecher, Groq, שמות של חברים).", 13, Ui.MUTED), lpTop(10));
+        EditText dict = new EditText(this);
+        dict.setMinLines(2);
+        dict.setGravity(Gravity.TOP | Gravity.START);
+        dict.setTextColor(Ui.FG);
+        dict.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        dict.setBackground(Ui.round(this, Ui.KEY, 10));
+        dict.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+        dict.setText(Ui.prefs(this).getString(Ui.KEY_DICTIONARY, ""));
+        dict.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable e) {
+                Ui.prefs(SettingsActivity.this).edit().putString(Ui.KEY_DICTIONARY, e.toString()).apply();
+            }
+        });
+        c7.addView(dict, lpTop(6));
+        c7.addView(Ui.text(this, "הודעות קוליות: בוואטסאפ לוחצים לחיצה ארוכה על הודעה קולית ← שיתוף ← Speecher · תמלול.", 13, Ui.MUTED), lpTop(10));
+        c7.addView(button("פתח מתורגמן (שיחה פנים מול פנים)", false,
+                v -> startActivity(new Intent(this, InterpreterActivity.class))), lpTop(8));
+
+        // 7. try it
+        LinearLayout c4 = card(col, "7 · נסה כאן");
         c4.addView(Ui.text(this, "הקש בשדה, עבור למקלדת Speecher, והחזק את המיקרופון תוך כדי דיבור (או הקש פעם להתחלה ופעם לסיום). "
                 + "הטקסט נכתב בשדה וגם מועתק ללוח. כפתור המקלדת בפינה מחזיר למקלדת הקודמת.", 13, Ui.MUTED));
         EditText test = new EditText(this);
@@ -125,7 +154,8 @@ public class SettingsActivity extends Activity {
         test.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
         c4.addView(test, lpTop(8));
 
-        TextView foot = Ui.text(this, "המפתח נשמר רק בטלפון הזה. ההקלטה נשלחת ל-Groq לתמלול בלבד.", 12, Ui.MUTED);
+        TextView foot = Ui.text(this, "המפתח נשמר מוצפן, רק בטלפון הזה. ההקלטה נשלחת ל-Groq לתמלול בלבד. גרסה "
+                + UpdateChecker.current(this), 12, Ui.MUTED);
         col.addView(foot, lpTop(16));
         setContentView(scroll);
     }
@@ -134,6 +164,10 @@ public class SettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refresh();
+        new Thread(() -> {
+            UpdateChecker.check(this, false);
+            ui.post(this::refresh);
+        }, "speecher-update").start();
     }
 
     @Override
@@ -155,6 +189,9 @@ public class SettingsActivity extends Activity {
     }
 
     private void refresh() {
+        String v = UpdateChecker.available(this);
+        updateBtn.setVisibility(v == null ? View.GONE : View.VISIBLE);
+        if (v != null) updateBtn.setText("גרסה חדשה " + v + " זמינה · הקש להורדה");
         boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         micStatus.setText(mic ? "✓ יש הרשאת מיקרופון" : "עדיין אין הרשאה להקליט");
         micStatus.setTextColor(mic ? Ui.OK : Ui.ACCENT);
@@ -231,7 +268,7 @@ public class SettingsActivity extends Activity {
     private void saveAndTest() {
         String key = keyField.getText().toString().trim().replaceAll("\\s+", "");
         keyField.setText(key);
-        Ui.prefs(this).edit().putString(Ui.KEY_API, key).apply();
+        SecretStore.put(this, key);
         if (key.isEmpty()) {
             keyStatus.setText("המפתח נמחק");
             keyStatus.setTextColor(Ui.MUTED);

@@ -56,6 +56,7 @@ public class FloatingMicService extends AccessibilityService {
     private int downPx, downPy;
     private boolean dragging, longPressed, menuShown;
     private LinearLayout menu;
+    private ScreenTranslator screenT;
     private String target;        // translate into this language ("he"/"en"/"es"), or null; kept until changed
     private int generation;
 
@@ -70,8 +71,19 @@ public class FloatingMicService extends AccessibilityService {
         bubble.setBadge(letter(target));
         bubble.setOnTouchListener(this::onTouch);
         bp = params(WindowManager.LayoutParams.WRAP_CONTENT);
+        screenT = new ScreenTranslator(this, wm, worker);
+        Ui.prefs(this).registerOnSharedPreferenceChangeListener(prefsListener);
         scheduleUpdate();
+        worker.execute(() -> {
+            UpdateChecker.check(this, false);
+            String v = UpdateChecker.available(this);
+            if (v != null) ui.post(() -> Toast.makeText(this,
+                    "Speecher: גרסה חדשה " + v + " זמינה. פתח את Speecher לעדכון.", Toast.LENGTH_LONG).show());
+        });
     }
+
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener prefsListener =
+            (sp, key) -> ui.post(() -> { if (screenT != null) screenT.sync(); });
 
     private WindowManager.LayoutParams params(int size) {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(size, size,
@@ -98,6 +110,8 @@ public class FloatingMicService extends AccessibilityService {
     public void onDestroy() {
         cancel();
         hideBubble();
+        if (screenT != null) screenT.hide();
+        Ui.prefs(this).unregisterOnSharedPreferenceChangeListener(prefsListener);
         worker.shutdownNow();
         super.onDestroy();
     }
@@ -113,6 +127,7 @@ public class FloatingMicService extends AccessibilityService {
     private final Runnable update = this::update;
 
     private void update() {
+        if (screenT != null) screenT.sync();
         if (dragging) return;
         AccessibilityWindowInfo win = null;
         List<AccessibilityWindowInfo> windows;
@@ -373,24 +388,13 @@ public class FloatingMicService extends AccessibilityService {
         if (silent(pcm)) Log.w(TAG, "recording is digital silence: microphone blocked in the background?");
         state = BUSY;
         bubble.setState(MicButton.BUSY);
-        String key = Ui.apiKey(this);
         String to = target;
         int gen = ++generation;
         worker.execute(() -> {
             GroqClient.Result res = null;
             String err = null;
             try {
-                res = GroqClient.transcribe(pcm, key);
-                if (to != null && !res.text.isEmpty() && !to.equals(res.language)) {
-                    try {
-                        res.text = GroqClient.translate(res.text, to, key);
-                        res.language = to;
-                    } catch (IOException ex) {
-                        // keep what was said, untranslated
-                        Log.w(TAG, "translate failed", ex);
-                        res.translateFailed = true;
-                    }
-                }
+                res = Speech.fromPcm(this, pcm, to);
             } catch (GroqClient.GroqException ex) {
                 err = SpeecherIME.apiError(ex);
             } catch (UnknownHostException ex) {

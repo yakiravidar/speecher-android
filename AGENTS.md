@@ -42,8 +42,14 @@ Requirements: JDK 17, Android SDK with platform 35 (`sdk.dir` in `local.properti
 
 | File | Role |
 |---|---|
-| `GroqClient.java` | Groq speech-to-text (model in `GroqClient.MODEL`, `verbose_json`, no `language` = auto-detect; only he/en/es accepted) and translation through Groq chat (`qwen/qwen3.8-27b`, fallback `openai/gpt-oss-120b`). Sends `User-Agent: Speecher/1.0`, because Cloudflare blocks default library agents with 403/1010. Plain Java, so it can be tested on a PC JVM. |
+| `GroqClient.java` | Groq speech-to-text (model in `GroqClient.MODEL`, `verbose_json`, no `language` = auto-detect; only he/en/es accepted) and translation through Groq chat (`qwen/qwen3.8-27b`, fallback `openai/gpt-oss-120b`). Also `punctuate()` (cleanup pass, output length guarded) and `translateScreen()`. Sends `User-Agent: Speecher/1.1`, because Cloudflare blocks default library agents with 403/1010. Plain Java, so it can be tested on a PC JVM. |
 | `FloatingMicService.java` | Accessibility service. Draws the floating mic over the nav-bar corner when another keyboard is open. Tap starts/stops, long press opens the translate menu, drag moves it. Inserts text with `ACTION_PASTE`, falling back to `ACTION_SET_TEXT`. |
+| `Speech.java` | Shared pipeline: PCM → AAC/m4a (`AacEncoder`, falls back to WAV) → transcribe with the personal dictionary as `prompt` → translate or punctuate. |
+| `ScreenTranslator.java` | The "T" overlay (owned by `FloatingMicService`): collects visible text from app windows via the accessibility tree and translates it in a panel. |
+| `ShareActivity.java` | `ACTION_SEND audio/*` target: transcribes shared voice messages (WhatsApp opus/ogg etc.). |
+| `InterpreterActivity.java` | Face-to-face interpreter: two halves (top rotated 180°), record → transcribe → translate → TextToSpeech. |
+| `SecretStore.java` | Groq key encrypted with AES-GCM in the Android Keystore; migrates the old plain pref. |
+| `UpdateChecker.java` | Daily check of GitHub `releases/latest`; Settings shows a download button when newer. |
 | `SpeecherIME.java` | The dictation keyboard (InputMethodService). |
 | `Recorder.java` | 16 kHz mono PCM capture. |
 | `SettingsActivity.java` | Setup screen (Hebrew UI). |

@@ -32,6 +32,16 @@ Nunca traduce, salvo que se lo pidas.
   o tócalo una vez para empezar y otra para terminar. Tiene espacio, borrar, intro y un botón para volver a tu teclado normal.
 - **Rápido.** La transcripción tarda alrededor de un segundo, con la IA en la nube de Groq.
 - **También al portapapeles.** Cada dictado se copia, así nunca se pierde.
+- **Puntuación inteligente** *(nuevo en 1.1)*. Añade puntos, comas y signos de interrogación, y quita los "eh".
+- **Mensajes de voz a texto** *(nuevo)*. En WhatsApp (o Telegram, o cualquier app), mantén pulsado un mensaje de voz →
+  Compartir → **Speecher · תמלול**. Recibes el texto, con botones para traducirlo, copiarlo o compartirlo.
+- **Traduce la pantalla** *(nuevo)*. Un pequeño botón **T** arriba a la derecha traduce el texto que hay en la pantalla
+  al hebreo, inglés o español. Mantenlo pulsado para cambiar el idioma. Se puede desactivar en los ajustes.
+- **Intérprete** *(nuevo)*. Un icono aparte, **Speecher · מתורגמן**, para conversaciones cara a cara: pon el teléfono
+  entre los dos, cada uno toca y habla, y el otro ve la traducción en letra grande y la oye en voz alta.
+- **Mi diccionario** *(nuevo)*. Escribe nombres y palabras que transcribe mal, y los escribirá como tú quieres.
+- **Envíos más pequeños y aviso de actualizaciones** *(nuevo)*. Las grabaciones se comprimen (unas 7 veces menos),
+  así va más rápido con datos móviles, y la app te avisa cuando sale una versión nueva.
 
 ## Instalación (unos 5 minutos)
 
@@ -57,10 +67,13 @@ Listo. Abre cualquier chat, toca el campo de texto y toca el pequeño micrófono
 ## Privacidad: qué sale de tu teléfono
 
 - Tu **grabación de voz** se envía a **Groq** para convertirla en texto, con tu propia clave. Speecher no la guarda.
-- En **modo traducción**, el **texto** transcrito también se envía a un modelo de lenguaje de Groq para traducirlo.
-- El **micrófono flotante** es un servicio de Accesibilidad. Solo mira dónde está el teclado en la pantalla y el campo
-  donde escribes, para colocar el botón e insertar tu texto. No lee ni envía nada más.
-- Tu clave de Groq se guarda solo en tu teléfono.
+- En **modo traducción** y para la **puntuación inteligente**, el **texto** transcrito también se envía a un modelo de lenguaje de Groq.
+- El **micrófono flotante** es un servicio de Accesibilidad. Mira dónde está el teclado en la pantalla y el campo
+  donde escribes, para colocar el botón e insertar tu texto. Solo cuando tocas el botón **T** lee el texto que hay
+  en la pantalla en ese momento y lo envía a Groq para traducirlo.
+- Los mensajes de voz que compartes con Speecher se envían a Groq para transcribirlos.
+- Una vez al día la app pregunta a GitHub si hay una versión nueva. No se envía nada sobre ti.
+- Tu clave de Groq se guarda solo en tu teléfono, cifrada con el Android Keystore.
 
 ## Probado en
 

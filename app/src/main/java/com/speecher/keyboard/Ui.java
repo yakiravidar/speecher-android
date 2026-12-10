@@ -24,6 +24,10 @@ final class Ui {
     static final String KEY_API = "groq_key";
     static final String KEY_AUTO_START = "auto_start";
     static final String KEY_AUTO_RETURN = "auto_return";
+    static final String KEY_PUNCTUATION = "punctuation";      // smart punctuation (default on)
+    static final String KEY_DICTIONARY = "dictionary";        // personal words, one per line
+    static final String KEY_SCREEN_T = "screen_translate";    // show the T button (default on)
+    static final String KEY_SCREEN_TO = "screen_translate_to"; // "he"/"en"/"es", default "he"
     static final String KEY_TRANSLATE = "translate_to";  // floating mic: "he"/"en"/"es" or absent
     static final String KEY_BUBBLE_DX = "bubble_x2";   // floating mic: centre x as a fraction of keyboard width
     static final String KEY_BUBBLE_DY = "bubble_y2";   // floating mic: centre y as px above the keyboard bottom (negative = below)
@@ -35,7 +39,7 @@ final class Ui {
     }
 
     static String apiKey(Context c) {
-        return prefs(c).getString(KEY_API, "").trim();
+        return SecretStore.get(c);
     }
 
     static boolean hasMicAndKey(Context c) {
@@ -71,6 +75,22 @@ final class Ui {
         v.setClickable(true);
         v.setHapticFeedbackEnabled(true);
         return v;
+    }
+
+    static android.widget.Button button(Context c, String text, boolean primary, android.view.View.OnClickListener l) {
+        android.widget.Button b = new android.widget.Button(c);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(14);
+        b.setTextColor(primary ? 0xFFFFFFFF : FG);
+        b.setBackground(keyBg(c, primary ? ACCENT : KEY, primary ? 0xFFE04A40 : KEY_PRESSED, 10));
+        b.setStateListAnimator(null);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    static String langLetter(String code) {
+        return "en".equals(code) ? "E" : "es".equals(code) ? "S" : "H";
     }
 
     static TextView text(Context c, String s, float sp, int color) {

@@ -297,13 +297,12 @@ public class SpeecherIME extends InputMethodService {
         busy = true;
         mic.setState(MicButton.BUSY);
         say("מתמלל…", Ui.FG);
-        String key = Ui.apiKey(this);
         int gen = ++generation;
         worker.execute(() -> {
             GroqClient.Result res = null;
             String err = null;
             try {
-                res = GroqClient.transcribe(pcm, key);
+                res = Speech.fromPcm(this, pcm, null);
             } catch (GroqClient.GroqException ex) {
                 err = apiError(ex);
             } catch (UnknownHostException ex) {
