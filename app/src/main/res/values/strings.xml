@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Speecher</string>
+    <string name="ime_name">Speecher – הכתבה קולית</string>
+    <string name="a11y_name">Speecher – מיקרופון צף</string>
+    <string name="a11y_desc">מציג כפתור מיקרופון של Speecher מעל המקלדת שלך (למשל מקלדת סמסונג), במקום כפתור המיקרופון שלה. לוחצים, מדברים, והטקסט נכתב בשדה הפעיל ומועתק ללוח, בלי להחליף מקלדת. השירות קורא רק את מיקום חלון המקלדת ואת השדה שבו כותבים, כדי למקם את הכפתור ולהכניס את הטקסט.</string>
+    <string name="a11y_summary">מיקרופון של Speecher מעל מקלדת סמסונג</string>
+</resources>
