@@ -30,7 +30,7 @@ It never translates unless you ask it to.
   The letter stays on the button so you always know which mode you're in. Pick "בלי תרגום" (no translation) to turn it off.
 - **Speecher keyboard.** A full-screen dictation keyboard with one big mic. Hold it to talk, or tap to start and tap to stop.
   It has space, backspace and enter keys, plus a button back to your normal keyboard.
-- **Fast.** Transcription takes about one second, using Whisper large-v3 on Groq.
+- **Fast.** Transcription takes about a second, using Groq's cloud AI.
 - **Clipboard too.** Every dictation is also copied, so it's never lost.
 
 ## Install (about 5 minutes)

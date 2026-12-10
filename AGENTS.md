@@ -42,7 +42,7 @@ Requirements: JDK 17, Android SDK with platform 35 (`sdk.dir` in `local.properti
 
 | File | Role |
 |---|---|
-| `GroqClient.java` | Groq Whisper (`whisper-large-v3`, `verbose_json`, no `language` = auto-detect; only he/en/es accepted) and translation through Groq chat (`qwen/qwen3.8-27b`, fallback `openai/gpt-oss-120b`). Sends `User-Agent: Speecher/1.0`, because Cloudflare blocks default library agents with 403/1010. Plain Java, so it can be tested on a PC JVM. |
+| `GroqClient.java` | Groq speech-to-text (model in `GroqClient.MODEL`, `verbose_json`, no `language` = auto-detect; only he/en/es accepted) and translation through Groq chat (`qwen/qwen3.8-27b`, fallback `openai/gpt-oss-120b`). Sends `User-Agent: Speecher/1.0`, because Cloudflare blocks default library agents with 403/1010. Plain Java, so it can be tested on a PC JVM. |
 | `FloatingMicService.java` | Accessibility service. Draws the floating mic over the nav-bar corner when another keyboard is open. Tap starts/stops, long press opens the translate menu, drag moves it. Inserts text with `ACTION_PASTE`, falling back to `ACTION_SET_TEXT`. |
 | `SpeecherIME.java` | The dictation keyboard (InputMethodService). |
 | `Recorder.java` | 16 kHz mono PCM capture. |

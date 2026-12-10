@@ -30,7 +30,7 @@ Nunca traduce, salvo que se lo pidas.
   La letra queda en el botón para que siempre sepas en qué modo estás. "בלי תרגום" (sin traducción) lo desactiva.
 - **Teclado Speecher.** Un teclado de dictado con un solo micrófono grande. Mantenlo pulsado para hablar,
   o tócalo una vez para empezar y otra para terminar. Tiene espacio, borrar, intro y un botón para volver a tu teclado normal.
-- **Rápido.** La transcripción tarda alrededor de un segundo, con Whisper large-v3 en Groq.
+- **Rápido.** La transcripción tarda alrededor de un segundo, con la IA en la nube de Groq.
 - **También al portapapeles.** Cada dictado se copia, así nunca se pierde.
 
 ## Instalación (unos 5 minutos)
